@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PlatformRole {
+  SuperAdmin
+  User
+}
+
+enum Role {
+  Admin
+  Agent
+  Customer
+}
+
+enum Priority {
+  Low
+  Medium
+  High
+  Critical
+}
+
+enum Status {
+  Open
+  In_Progress @map("In Progress")
+  Resolved
+  Closed
+}
+
+model Organization {
+  org_id    Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organizationUsers OrganizationMembership[]
+  tickets           Tickets[]
+}
+
+model User {
+  user_id      Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+
+  platformRole PlatformRole? @default(User)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organization OrganizationMembership[]
+}
+
+model OrganizationMembership {
+  org_id       Int
+  organization Organization @relation(fields: [org_id], references: [org_id])
+  user_id      Int
+  user         User         @relation(fields: [user_id], references: [user_id])
+  role         Role
+
+  assignedTickets Tickets[] @relation("AgentTickets")
+  createdTickets  Tickets[] @relation("CustomerTickets")
+  comments        Comment[]
+
+  @@id([org_id, user_id])
+  @@unique([org_id, user_id, role])
+}
+
+model Tickets {
+  ticket_id   Int      @id @default(autoincrement())
+  title       String
+  description String?
+  priority    Priority @default(Medium)
+  status      Status   @default(Open)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  org_id       Int
+  organization Organization @relation(fields: [org_id], references: [org_id])
+
+  agent_id   Int?
+  agent_role Role                    @default(Agent)
+  agent      OrganizationMembership? @relation("AgentTickets", fields: [org_id, agent_id, agent_role], references: [org_id, user_id, role])
+
+  customer_Id   Int
+  customer_role Role                   @default(Customer)
+  customer      OrganizationMembership @relation("CustomerTickets", fields: [org_id, customer_Id, customer_role], references: [org_id, user_id, role])
+
+  comments Comment[]
+
+  @@unique([org_id, ticket_id])
+}
+
+model Comment {
+  comment_id Int      @id @default(autoincrement())
+  message    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  org_id    Int
+  ticket_id Int
+  ticket    Tickets @relation(fields: [org_id, ticket_id], references: [org_id, ticket_id], onDelete: Cascade)
+
+  author_id Int
+  author    OrganizationMembership @relation(fields: [org_id, author_id], references: [org_id, user_id])
+}
