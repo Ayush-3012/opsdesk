@@ -8,7 +8,7 @@ export const roleMiddleware = (allowedRoles: string[]) => {
         }
 
         if (!allowedRoles.includes(req.user.role)) {
-            return res.status(403).json({ error: "Forbidden" });
+            return res.status(403).json({ error: "Forbidden - You are not authorized for this action" });
         }
 
         next();

@@ -50,15 +50,19 @@ model Organization {
 model User {
   user_id      Int      @id @default(autoincrement())
   email        String   @unique
-  passwordHash String
+  passwordHash String?
   name         String
 
-  platformRole PlatformRole? @default(User)
+  platformRole PlatformRole @default(User)
+  isActive Boolean @default(false)
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   organization OrganizationMembership[]
+
+  activationTokenHash String?
+  activationTokenExpiry DateTime?
 }
 
 model OrganizationMembership {

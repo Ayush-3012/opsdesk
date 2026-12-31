@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
-import { createOrganization, getAllOrganizations, getOrganizationById, updateOrganization } from "../services/organization.service.js";
+import { checkUserInOrganization, createUserInOrganization, createOrganization, deleteOrganization, getAllOrganizations, getOrganizationById, updateOrganization } from "../services/organization.service.js";
+import type { user } from "../types/users.type.js";
 
 export const getAllOrganizationController = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -15,9 +16,6 @@ export const createOrganizationController = async (req: Request, res: Response, 
     try {
         const {name} = req.body;
 
-        if(!name?.trim())
-            return res.status(400).json({ error: "Valid name is required" });
-
         const newOrganization = await createOrganization(name)
 
         return res.status(201).json({success: true, messag: "Organization created successfully", data: newOrganization})
@@ -29,10 +27,6 @@ export const createOrganizationController = async (req: Request, res: Response, 
 export const getOrganizationByIdController = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const orgId = Number(req.params.id);
-
-        if (Number.isNaN(orgId)) {
-            return res.status(400).json({ error: "Invalid organization ID" });
-        }
 
         const foundOrganization = await getOrganizationById(orgId);
 
@@ -51,10 +45,6 @@ export const updateOrganizationController = async (req: Request, res: Response, 
         const orgId = Number(req.params.id);
         const {name} = req.body;
 
-        if (Number.isNaN(orgId) || !name?.trim()) {
-            return res.status(400).json({ error: "Valid ID and name are required" });
-        }
-
         const updatedOrganization = await updateOrganization(orgId, name)
 
         if (!updatedOrganization) {
@@ -70,7 +60,48 @@ export const updateOrganizationController = async (req: Request, res: Response, 
 
 export const deleteOrganizationController = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        
+        const orgId = Number(req.params.id);
+
+        const deletedOrganization = await deleteOrganization(orgId)
+
+        if (!deletedOrganization) {
+            return res.status(404).json({ error: "Organization not found" });
+        }
+
+        return res.status(204).json({success: true, message: "Organization updated successfully"});
+    } catch (error) {
+        next(error);
+    }
+}
+
+export const createAdminInOrganizationController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const orgId = Number(req.params.id);
+        const {email, name} = req.body;
+
+        const foundOrganization = await getOrganizationById(orgId);
+
+        if (!foundOrganization) {
+            throw new Error("Organization not found");
+        }
+
+        const existingAdmin = await checkUserInOrganization(orgId, email);
+        if(existingAdmin) {
+            return res.status(400).json({success: false, message: "Admin with this email already exists in the organization"});
+        }
+
+        const orgAdmin: user = {
+            email, 
+            name,
+            role: "Admin",
+            isActive: false
+        }
+
+        const {createdUser, token} = await createUserInOrganization(orgId, orgAdmin);
+
+        const activationLink = `${process.env.FRONTEND_URL}/activate?token=${token}`;
+
+        return res.status(201).json({success: true, message: "Admin created for the organization", data: {admin: createdUser, activationLink}})
     } catch (error) {
         next(error);
     }

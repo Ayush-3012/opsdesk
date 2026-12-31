@@ -1,15 +1,13 @@
 import { Router } from "express";
-import { loginUserController, registerUserController } from "../controllers/auth.controller.js";
-import { registerUserSchema, validate, loginUserSchema} from "../schema/user.schema.js";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import { activateAdminAccountController, loginUserController } from "../controllers/auth.controller.js";
+import { loginUserSchema, activationSchema} from "../schema/user.schema.js";
+import { validate, validateQuery } from "../middlewares/validate.middleware.js";
 
 const authRouter = Router();
 
-authRouter.route("/register").post(validate(registerUserSchema), registerUserController)
+// authRouter.route("/register").post(validate(registerUserSchema), registerUserController)
 authRouter.route("/login").post(validate(loginUserSchema), loginUserController);
 
-authRouter.route("/test").get(verifyToken, (req, res) => {
-    res.status(200).json({success: true, message: "Auth route is working"});
-})
+authRouter.route("/activate").post(validateQuery(activationSchema), activateAdminAccountController)
 
 export default authRouter;

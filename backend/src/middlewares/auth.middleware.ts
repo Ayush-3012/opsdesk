@@ -20,7 +20,6 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
     try {
         const decoded = jwt.verify(token, env.JWT_SECRET)
         req.user = decoded;
-        console.log(req.user)
         next();
     } catch (error) {
         return res.status(401).json({ error: "Invalid token" });
